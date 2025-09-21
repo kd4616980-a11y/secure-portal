@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Secure Portal</title>
+  <style>
+    :root { --bg:#0f172a; --card:#111827; --text:#e5e7eb; --muted:#94a3b8; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(1200px 800px at 50% -10%, #1f2937, var(--bg));
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial;
+    }
+    .card {
+      width: min(92vw, 420px);
+      background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.35);
+      backdrop-filter: blur(6px);
+    }
+    h1 { margin: 0 0 10px; font-size: 1.4rem; font-weight: 700; letter-spacing: .2px; }
+    p { margin: 0 0 18px; color: var(--muted); font-size: .95rem; }
+    .row { display: flex; gap: 10px; }
+    input[type="password"] {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: #0b1220;
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+    }
+    input::placeholder { color: #64748b; }
+    button {
+      padding: 12px 16px;
+      border: 0;
+      border-radius: 12px;
+      background: #22c55e;
+      color: #071317;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .06s ease, filter .2s ease;
+    }
+    button:hover { filter: brightness(1.05); }
+    button:active { transform: translateY(1px) scale(0.99); }
+    .error {
+      margin-top: 10px;
+      color: #fda4af;
+      min-height: 1.2em;
+      font-size: .9rem;
+    }
+    .hidden { display: none !important; }
+    .video-wrap {
+      width: min(92vw, 800px);
+      aspect-ratio: 16 / 9;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 12px 30px rgba(0,0,0,.45);
+      border: 1px solid rgba(255,255,255,0.08);
+      background: black;
+    }
+    .fallback {
+      text-align: center;
+      margin-top: 12px;
+      font-size: .9rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <!-- Login card -->
+  <section id="gate" class="card" aria-label="Password gate">
+    <h1>Enter Access Code</h1>
+    <p>Type the 4-digit password to continue.</p>
+    <form id="form" autocomplete="off">
+      <div class="row">
+        <input id="pw" type="password" inputmode="numeric" pattern="[0-9]*"
+               placeholder="••••" maxlength="4" aria-label="Password" required />
+        <button id="go" type="submit">Unlock</button>
+      </div>
+      <div id="err" class="error" role="status" aria-live="polite"></div>
+    </form>
+  </section>
+
+  <!-- Video section (hidden until correct password) -->
+  <section id="vidSection" class="hidden" aria-label="Content">
+    <div class="video-wrap">
+      <video id="player" width="100%" height="100%" controls autoplay>
+        <source src="videoplayback.mp4" type="video/mp4">
+        Your browser does not support the video tag.
+      </video>
+    </div>
+  </section>
+
+  <script>
+    const CORRECT = "5656"; // change this to your password if you like
+    const gate = document.getElementById("gate");
+    const form = document.getElementById("form");
+    const pw = document.getElementById("pw");
+    const err = document.getElementById("err");
+    const vidSection = document.getElementById("vidSection");
+    const player = document.getElementById("player");
+
+    function showError(msg) {
+      err.textContent = msg;
+      if (msg) {
+        pw.setAttribute("aria-invalid", "true");
+      } else {
+        pw.removeAttribute("aria-invalid");
+      }
+      err.animate(
+        [{ transform: "translateY(0px)" }, { transform: "translateY(2px)" }, { transform: "translateY(0px)" }],
+        { duration: 150, easing: "ease-out" }
+      );
+    }
+
+    function startVideo() {
+      gate.classList.add("hidden");
+      vidSection.classList.remove("hidden");
+      player.play().catch(() => {
+        console.warn("Autoplay blocked by browser.");
+      });
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = pw.value.trim();
+      if (val === CORRECT) {
+        showError(""); // clear
+        startVideo();
+      } else {
+        showError("Incorrect password. Try again.");
+        pw.value = "";
+        pw.focus();
+      }
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (!vidSection.classList.contains("hidden") && e.key === "Enter") {
+        e.preventDefault();
+      }
+    });
+  </script>
+</body>
+</html>
